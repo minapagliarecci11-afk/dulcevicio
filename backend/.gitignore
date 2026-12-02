@@ -1,0 +1,32 @@
+# Entornos virtuales
+.venv/
+venv/
+ENV/
+env/
+
+# Bytecode Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Variables de entorno secretas
+.env
+
+# Base de datos SQLite local (si se usa en pruebas)
+*.db
+*.sqlite3
+*.sql
+
+# Archivos subidos por usuarios en runtime (app/static/demo/ permanece versionada)
+uploads/
+
+# Pytest cache
+.pytest_cache/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+
+# Alembic
+alembic/versions/*.pyc

@@ -1,0 +1,17 @@
+# Entornos y dependencias
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Variables de entorno y respaldos SQL
+.env
+*.sql
+*.db
+*.sqlite3
+
+# Builds y subidas en runtime
+frontend/dist/
+backend/uploads/
