@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, UploadFi
 from sqlalchemy.orm import Session
 
 from app.dependencies import get_db, require_admin
-from app.models.pedidos import ItemPedido, Usuario
+from app.models.pedidos import Usuario
 from app.models.producto import Producto
 from app.schemas.producto import ProductoCreate, ProductoUpdate, ProductoOut
 from app.services import productos as productos_service
@@ -131,14 +131,15 @@ def actualizar_producto_endpoint(
         raise HTTPException(status_code=500, detail="Error al actualizar producto.")
 
 
-@router.delete("/{producto_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Eliminar producto (Requiere Administrador)")
+@router.delete("/{producto_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Eliminar producto (Borrado lógico - Requiere Administrador)")
 def eliminar_producto_endpoint(
     producto_id: int,
     db: Session = Depends(get_db),
     admin: Usuario = Depends(require_admin)
 ):
     """
-    Elimina un producto del catálogo. Protegido con Depends(require_admin).
+    Realiza el borrado lógico del producto (activo = False) para preservar
+    la integridad referencial de pedidos históricos. Protegido con Depends(require_admin).
     """
     producto = db.query(Producto).filter(Producto.id == producto_id).first()
     if not producto:
@@ -147,15 +148,8 @@ def eliminar_producto_endpoint(
             detail=f"El producto con ID {producto_id} no fue encontrado."
         )
 
-    tiene_pedidos = db.query(ItemPedido).filter(ItemPedido.producto_id == producto_id).first()
-    if tiene_pedidos:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="No se puede eliminar un producto que ya posee pedidos asociados."
-        )
-
     try:
-        db.delete(producto)
+        producto.activo = False
         db.commit()
         return Response(status_code=status.HTTP_204_NO_CONTENT)
     except Exception:

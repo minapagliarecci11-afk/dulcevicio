@@ -38,9 +38,10 @@ def listar_productos(
     precio_max: Optional[float] = None
 ) -> List[Producto]:
     """
-    Lista productos con paginación (skip, limit) y filtros opcionales por nombre y precio_max.
+    Lista productos activos (activo == True) con paginación (skip, limit)
+    y filtros opcionales por nombre y precio_max.
     """
-    query = db.query(Producto)
+    query = db.query(Producto).filter(Producto.activo.is_(True))
 
     if nombre:
         query = query.filter(Producto.nombre.ilike(f"%{nombre}%"))

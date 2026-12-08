@@ -35,5 +35,6 @@ class ProductoUpdate(BaseModel):
 class ProductoOut(ProductoBase):
     """Schema para respuesta serializada de producto."""
     id: int
+    activo: bool = True
 
     model_config = ConfigDict(from_attributes=True)

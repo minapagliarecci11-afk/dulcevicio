@@ -100,3 +100,30 @@ def test_admin_lista_y_cambia_estado_pedido(client, cliente, admin, producto):
     assert resp_cancel.status_code == 200
     assert resp_cancel.json()["estado"] == "cancelado"
     assert client.get(f"/productos/{producto.id}").json()["stock"] == 2
+
+
+def test_eliminar_producto_con_pedido_historico_hace_borrado_logico(client, cliente, admin, producto):
+    # Crear un pedido histórico asociado al producto
+    resp_compra = client.post(
+        "/pedidos/",
+        json=cuerpo_pedido(producto.id, cantidad=1),
+        headers=cliente["headers"],
+    )
+    assert resp_compra.status_code == 201
+    pedido_id = resp_compra.json()["id"]
+
+    # El cliente no puede eliminar productos
+    assert client.delete(f"/productos/{producto.id}", headers=cliente["headers"]).status_code == 403
+
+    # El admin puede eliminarlo lógicamente aunque tenga pedidos asociados
+    resp_del = client.delete(f"/productos/{producto.id}", headers=admin["headers"])
+    assert resp_del.status_code in (200, 204)
+
+    # GET /productos ya no debe devolverlo
+    lista = client.get("/productos/").json()
+    assert all(p["id"] != producto.id for p in lista)
+
+    # El pedido histórico conserva intacto el ítem y su producto
+    resp_ped = client.get(f"/pedidos/{pedido_id}", headers=cliente["headers"])
+    assert resp_ped.status_code == 200
+    assert resp_ped.json()["items"][0]["producto"]["nombre"] == producto.nombre

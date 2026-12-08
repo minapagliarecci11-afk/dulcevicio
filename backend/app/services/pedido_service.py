@@ -30,8 +30,8 @@ def crear_pedido(db: Session, usuario: Usuario, datos: PedidoCreate) -> Pedido:
         items_db = []
 
         for item_in in datos.items:
-            # Consultar producto en BD
-            producto = db.query(Producto).filter(Producto.id == item_in.producto_id).first()
+            # Consultar producto activo en BD
+            producto = db.query(Producto).filter(Producto.id == item_in.producto_id, Producto.activo.is_(True)).first()
             if not producto:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,

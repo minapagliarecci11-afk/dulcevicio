@@ -1,4 +1,5 @@
-from sqlalchemy import Column, Integer, String, Float, Text
+from sqlalchemy import Boolean, Column, Integer, String, Float, Text
+from sqlalchemy.sql import expression
 from app.db.database import Base
 
 
@@ -12,6 +13,7 @@ class Producto(Base):
     cuotas_valor = Column(Float, default=0.0, nullable=False)
     garantia_meses = Column(Integer, default=1, nullable=False)
     stock = Column(Integer, default=0, nullable=False)
+    activo = Column(Boolean, default=True, server_default=expression.true(), nullable=False)
 
     # Campos complementarios para enriquecer el catálogo visual
     descripcion = Column(Text, nullable=True)

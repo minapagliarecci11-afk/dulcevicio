@@ -157,6 +157,7 @@ export function AdminProductos() {
       if (productoEditandoId === producto.id) {
         resetFormProducto();
       }
+      setProductos((prev) => prev.filter((item) => item.id !== producto.id));
       setMensajeExito(`Producto '${producto.nombre}' eliminado del catálogo.`);
       await cargarProductos();
     } catch (err) {

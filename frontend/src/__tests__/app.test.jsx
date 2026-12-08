@@ -8,6 +8,7 @@ import { AuthProvider } from '../context/AuthContext';
 import { Register } from '../pages/Register';
 import { Arrepentimiento } from '../pages/Arrepentimiento';
 import { Checkout } from '../pages/Checkout';
+import { AdminProductos } from '../pages/AdminProductos';
 import { Navbar } from '../components/Navbar';
 import { setTokens, clearTokens } from '../services/api';
 
@@ -246,5 +247,50 @@ describe('Dulce Vicio Frontend Suite', () => {
     await waitFor(() => {
       expect(screen.getByText(/Panel Admin/i)).toBeInTheDocument();
     });
+  });
+
+  it('8. AdminProductos elimina lógicamente un producto y actualiza el catálogo activo', async () => {
+    setTokens('admin-token', 'admin-refresh');
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    let productosDb = [
+      {
+        id: 1,
+        nombre: 'Tiramisú',
+        precio_final: 4500,
+        cuotas_cantidad: 3,
+        cuotas_valor: 1500,
+        garantia_meses: 1,
+        stock: 20,
+        categoria: 'Postres Fríos',
+        imagen_url: '/demo/tiramisu.jpg',
+      },
+    ];
+
+    global.fetch = vi.fn().mockImplementation(async (url, options = {}) => {
+      if (url.includes('/productos/1') && options.method === 'DELETE') {
+        productosDb = [];
+        return { ok: true, status: 204, headers: new Headers() };
+      }
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: async () => productosDb,
+      };
+    });
+
+    render(<AdminProductos />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Tiramisú')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Eliminar/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Producto 'Tiramisú' eliminado del catálogo\./i)).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Tiramisú')).not.toBeInTheDocument();
   });
 });
