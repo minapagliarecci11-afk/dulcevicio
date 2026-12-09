@@ -20,7 +20,7 @@ import app.models  # Asegura que todos los modelos queden registrados en Base.me
 config = context.config
 
 # Asignar la URL de la base de datos dinámicamente desde settings (escapando % para configparser)
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL.replace("%", "%%"))
+config.set_main_option("sqlalchemy.url", settings.database_url_normalizada.replace("%", "%%"))
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.

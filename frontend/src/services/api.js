@@ -9,16 +9,22 @@
  * 4. Manejo y traducción centralizada de códigos de estado HTTP (400, 401, 403, 404, 409, 413, 415, 500).
  */
 
-const RAW_API_URL = import.meta.env.VITE_API_URL || '';
+const RAW_API_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8000' : '');
 export const BASE_URL = RAW_API_URL.replace(/\/+$/, '');
+
+export function buildApiUrl(endpoint = '') {
+  const cleanEndpoint = `/${String(endpoint).replace(/^\/+/, '')}`;
+  return `${BASE_URL}${cleanEndpoint}`;
+}
 
 export function resolveImageUrl(imagenUrl) {
   if (!imagenUrl) return '/assets/images/logo.svg';
   if (/^https?:\/\//i.test(imagenUrl)) return imagenUrl;
-  if (imagenUrl.startsWith('/demo/') || imagenUrl.startsWith('/static/')) {
-    return BASE_URL ? `${BASE_URL}${imagenUrl}` : imagenUrl;
+  const cleanPath = `/${imagenUrl.replace(/^\/+/, '')}`;
+  if (cleanPath.startsWith('/demo/') || cleanPath.startsWith('/static/')) {
+    return BASE_URL ? `${BASE_URL}${cleanPath}` : cleanPath;
   }
-  return imagenUrl.startsWith('/') ? imagenUrl : `/${imagenUrl}`;
+  return cleanPath;
 }
 
 // Clave de almacenamiento de token JWT
@@ -81,7 +87,7 @@ function traducirErrorHTTP(status, detalle = '') {
  * Función fetcher centralizada con inyección de Bearer y manejo de errores
  */
 async function request(endpoint, options = {}) {
-  const url = `${BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+  const url = buildApiUrl(endpoint);
   
   const headers = { ...options.headers };
   const token = getToken();
@@ -140,8 +146,8 @@ async function request(endpoint, options = {}) {
 
     return await response.json();
   } catch (error) {
-    if (error.name === 'TypeError' && error.message.includes('fetch')) {
-      throw new Error(`No se pudo conectar con el servidor en ${BASE_URL}. Verifica que el backend esté en ejecución.`);
+    if (error instanceof TypeError) {
+      throw new Error(`No se pudo conectar con el servidor en ${BASE_URL || 'el backend configurado'}. Verifica que el backend esté en ejecución.`);
     }
     throw error;
   }

@@ -8,6 +8,8 @@ __pycache__/
 
 # Variables de entorno y respaldos SQL
 .env
+.env.*
+!.env.example
 *.sql
 *.db
 *.sqlite3

@@ -3,7 +3,10 @@
  * API Client con integración FastAPI y Fallback Inteligente
  */
 
-const API_BASE_URL = (import.meta.env?.VITE_API_URL || "").replace(/\/+$/, "");
+const API_BASE_URL = (
+  import.meta.env?.VITE_API_URL ||
+  (import.meta.env?.DEV ? "http://localhost:8000" : "")
+).replace(/\/+$/, "");
 
 // Catálogo artesanal de respaldo (asegura funcionamiento inmediato si el backend no está encendido)
 const FALLBACK_PRODUCTOS = [

@@ -39,10 +39,11 @@ app = FastAPI(
 # Compresión GZip para respuestas >= 1000 bytes
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
-# Configurar middleware de CORS
+# Configurar middleware de CORS (permite Vercel producción, previews *.vercel.app y desarrollo local)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.origins,
+    allow_origin_regex=settings.CORS_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
