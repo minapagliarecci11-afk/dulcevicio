@@ -9,8 +9,9 @@ import { Register } from '../pages/Register';
 import { Arrepentimiento } from '../pages/Arrepentimiento';
 import { Checkout } from '../pages/Checkout';
 import { AdminProductos } from '../pages/AdminProductos';
+import { Login } from '../pages/Login';
 import { Navbar } from '../components/Navbar';
-import { setTokens, clearTokens } from '../services/api';
+import { getToken, setTokens, clearTokens } from '../services/api';
 
 function TestCarritoHarness() {
   const { items, cantidadTotal, total, agregarItem, actualizarCantidad, eliminarItem } = useCarrito();
@@ -292,5 +293,54 @@ describe('Dulce Vicio Frontend Suite', () => {
       expect(screen.getByText(/Producto 'Tiramisú' eliminado del catálogo\./i)).toBeInTheDocument();
     });
     expect(screen.queryByText('Tiramisú')).not.toBeInTheDocument();
+  });
+
+  it('9. Login con 401 muestra "Correo o contraseña incorrectos" y sesión inválida limpia localStorage', async () => {
+    setTokens('token-viejo-invalido', 'refresh-viejo-invalido');
+
+    global.fetch = vi.fn().mockImplementation(async (url) => {
+      if (url.includes('/auth/me') || url.includes('/auth/refresh')) {
+        return {
+          ok: false,
+          status: 401,
+          headers: new Headers(),
+          json: async () => ({ detail: 'No autorizado' }),
+        };
+      }
+      if (url.includes('/auth/login')) {
+        return {
+          ok: false,
+          status: 401,
+          headers: new Headers(),
+          json: async () => ({ detail: 'Credenciales incorrectas' }),
+        };
+      }
+      return { ok: true, status: 200, headers: new Headers(), json: async () => ({}) };
+    });
+
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <Login />
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(getToken()).toBeNull();
+    });
+
+    fireEvent.change(screen.getByLabelText(/Correo Electrónico/i), {
+      target: { value: 'alguien@dulcevicio.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/Contraseña/i), {
+      target: { value: 'clave-mala' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Iniciar Sesión/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Correo o contraseña incorrectos/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/sesión ha expirado/i)).not.toBeInTheDocument();
   });
 });

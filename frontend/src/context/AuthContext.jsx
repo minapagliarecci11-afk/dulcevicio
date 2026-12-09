@@ -37,10 +37,16 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = async (email, password) => {
-    const data = await api.auth.login({ email, password });
-    const userData = await api.auth.getMe();
-    setUser(userData);
-    return userData;
+    try {
+      await api.auth.login({ email, password });
+      const userData = await api.auth.getMe();
+      setUser(userData);
+      return userData;
+    } catch (err) {
+      clearTokens();
+      setUser(null);
+      throw err;
+    }
   };
 
   const register = async ({ nombre, email, password, telefono, acepto_tratamiento }) => {

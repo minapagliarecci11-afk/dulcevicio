@@ -1,3 +1,5 @@
+import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import FastAPI, Depends, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -7,7 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.db.database import engine, Base
+from app.db.database import engine, Base, SessionLocal
 from app.dependencies import get_db
 import app.models  # Asegura el registro de todos los modelos (Producto, Usuario, Pedido, ItemPedido, SolicitudRevocacion)
 
@@ -16,10 +18,28 @@ from app.routers.productos import router as productos_router
 from app.routers.pedidos import router as pedidos_router
 from app.routers.usuarios import router as usuarios_router
 from app.schemas.pedido import ArrepentimientoRequest
+from app.seed import cargar_seed_desde_json
 from app.services import pedido_service
 
 # Crear tablas en base de datos si no existen
 Base.metadata.create_all(bind=engine)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Inicializa tablas y carga idempotente de usuarios/productos al arrancar el servidor."""
+    if not os.environ.get("PYTEST_CURRENT_TEST"):
+        Base.metadata.create_all(bind=engine)
+        db = SessionLocal()
+        try:
+            cargar_seed_desde_json(db)
+        except Exception as exc:
+            db.rollback()
+            print(f"Aviso en carga inicial automática: {exc}")
+        finally:
+            db.close()
+    yield
+
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -33,7 +53,8 @@ app = FastAPI(
     - **Checkout Transaccional de Pedidos:** Validación de stock, cálculo de importes con base de datos y control de integridad.
     - **Defensa del Consumidor & Arrepentimiento:** Conforme a **Ley Nacional N° 24.240**, **Res. 424/2020** y **Disposición 954/2025**.
     """,
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan,
 )
 
 # Compresión GZip para respuestas >= 1000 bytes

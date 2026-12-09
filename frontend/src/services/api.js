@@ -60,12 +60,16 @@ export const clearTokens = () => {
 /**
  * Traduce códigos de estado HTTP a mensajes entendibles por el usuario
  */
-function traducirErrorHTTP(status, detalle = '') {
+function traducirErrorHTTP(status, detalle = '', endpoint = '') {
+  const cleanEndpoint = `/${String(endpoint || '').replace(/^\/+/, '')}`;
   switch (status) {
     case 400:
       return detalle || 'Solicitud inválida o consentimiento legal requerido no otorgado (Ley 25.326).';
     case 401:
-      return 'No autorizado. Tu sesión ha expirado o las credenciales son incorrectas.';
+      if (cleanEndpoint.startsWith('/auth/login')) {
+        return 'Correo o contraseña incorrectos';
+      }
+      return 'Tu sesión no es válida o expiró. Iniciá sesión nuevamente.';
     case 403:
       return 'Acceso denegado. Se requieren permisos de administrador o la cuenta está inactiva.';
     case 404:
@@ -87,13 +91,15 @@ function traducirErrorHTTP(status, detalle = '') {
  * Función fetcher centralizada con inyección de Bearer y manejo de errores
  */
 async function request(endpoint, options = {}) {
-  const url = buildApiUrl(endpoint);
-  
+  const cleanEndpoint = `/${String(endpoint || '').replace(/^\/+/, '')}`;
+  const url = buildApiUrl(cleanEndpoint);
+  const esAuthPublico = cleanEndpoint.startsWith('/auth/login') || cleanEndpoint.startsWith('/auth/register');
+
   const headers = { ...options.headers };
   const token = getToken();
 
-  // Inyectar Authorization: Bearer <token> si existe
-  if (token && !headers['Authorization']) {
+  // Inyectar Authorization: Bearer <token> si existe (excepto en login/register)
+  if (token && !esAuthPublico && !headers['Authorization']) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
@@ -125,7 +131,12 @@ async function request(endpoint, options = {}) {
         detalleError = await response.text();
       }
 
-      const mensajeTraducido = traducirErrorHTTP(response.status, detalleError);
+      // Si un token almacenado falla con 401 fuera de /auth/login, limpiarlo automáticamente
+      if (response.status === 401 && !cleanEndpoint.startsWith('/auth/login')) {
+        clearTokens();
+      }
+
+      const mensajeTraducido = traducirErrorHTTP(response.status, detalleError, cleanEndpoint);
       const error = new Error(mensajeTraducido);
       error.status = response.status;
       error.detail = detalleError;
